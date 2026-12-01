@@ -1,3 +1,16 @@
 plugins {
     id 'application'
 }
+
+// JavaFX під поточну ОС
+def os = System.getProperty('os.name').toLowerCase()
+def fxPlatform = os.contains('win') ? 'win' : os.contains('mac') ? 'mac' : 'linux'
+def fxVersion = '21.0.5'
+
+dependencies {
+    implementation "org.openjfx:javafx-base:${fxVersion}:${fxPlatform}"
+    implementation "org.openjfx:javafx-graphics:${fxVersion}:${fxPlatform}"
+    implementation "org.openjfx:javafx-controls:${fxVersion}:${fxPlatform}"
+
+    implementation 'org.fxmisc.richtext:richtextfx:0.11.5'
+}
