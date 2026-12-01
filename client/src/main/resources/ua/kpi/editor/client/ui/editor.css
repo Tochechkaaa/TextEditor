@@ -8,3 +8,10 @@
     -fx-background-color: #f2f2f2;
     -fx-text-fill: #888888;
 }
+
+.status-bar {
+    -fx-padding: 3 8 3 8;
+    -fx-spacing: 16;
+    -fx-background-color: #f2f2f2;
+    -fx-border-color: #d0d0d0 transparent transparent transparent;
+}
