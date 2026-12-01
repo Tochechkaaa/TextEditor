@@ -1,0 +1,3 @@
+rootProject.name = 'text-editor'
+
+include 'client'

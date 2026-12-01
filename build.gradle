@@ -1,0 +1,26 @@
+// Спільні налаштування модулів
+subprojects {
+    apply plugin: 'java'
+
+    group = 'ua.kpi.editor'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+
+    // Байт-код Java 17: проєкт збирається будь-яким JDK 17+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+}
