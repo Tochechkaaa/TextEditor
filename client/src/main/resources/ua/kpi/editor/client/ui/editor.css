@@ -1,0 +1,10 @@
+.editor {
+    -fx-font-family: "Consolas", "DejaVu Sans Mono", monospace;
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+}
+
+.editor .lineno {
+    -fx-background-color: #f2f2f2;
+    -fx-text-fill: #888888;
+}
