@@ -8,9 +8,11 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
+import ua.kpi.editor.client.document.Document;
 
 public class MainWindow {
     private final Stage stage;
+    private final Document document = new Document();
     private final EditorWidget editor = new EditorWidget();
     private final Label caretLabel = new Label("Рядок 1, стовпець 1");
 
@@ -36,9 +38,13 @@ public class MainWindow {
         Scene scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(MainWindow.class.getResource("editor.css").toExternalForm());
 
-        stage.setTitle("Без назви — Текстовий редактор");
+        updateTitle();
         stage.setScene(scene);
         stage.show();
+    }
+
+    private void updateTitle() {
+        stage.setTitle(document.getName() + " — Текстовий редактор");
     }
 
     private void updateCaretLabel() {
