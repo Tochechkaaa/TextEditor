@@ -7,6 +7,7 @@ import java.nio.file.Path;
 public class Document {
     private Path path;
     private Charset charset = StandardCharsets.UTF_8;
+    private boolean modified;
 
     public Path getPath() {
         return path;
@@ -22,6 +23,14 @@ public class Document {
 
     public void setCharset(Charset charset) {
         this.charset = charset;
+    }
+
+    public boolean isModified() {
+        return modified;
+    }
+
+    public void setModified(boolean modified) {
+        this.modified = modified;
     }
 
     public String getName() {

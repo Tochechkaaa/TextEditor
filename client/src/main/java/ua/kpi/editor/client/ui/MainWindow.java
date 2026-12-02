@@ -34,6 +34,12 @@ public class MainWindow {
         root.setBottom(statusBar);
 
         editor.caretPositionProperty().addListener((obs, oldPos, newPos) -> updateCaretLabel());
+        editor.plainTextChanges().subscribe(change -> {
+            if (!document.isModified()) {
+                document.setModified(true);
+                updateTitle();
+            }
+        });
 
         Scene scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(MainWindow.class.getResource("editor.css").toExternalForm());
@@ -44,7 +50,8 @@ public class MainWindow {
     }
 
     private void updateTitle() {
-        stage.setTitle(document.getName() + " — Текстовий редактор");
+        String mark = document.isModified() ? "*" : "";
+        stage.setTitle(mark + document.getName() + " — Текстовий редактор");
     }
 
     private void updateCaretLabel() {
