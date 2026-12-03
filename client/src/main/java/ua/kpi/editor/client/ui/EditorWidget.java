@@ -1,12 +1,100 @@
 package ua.kpi.editor.client.ui;
 
+import static javafx.scene.input.KeyCode.BACK_SPACE;
+import static javafx.scene.input.KeyCode.DELETE;
+import static javafx.scene.input.KeyCode.ENTER;
+import static javafx.scene.input.KeyCode.TAB;
+import static javafx.scene.input.KeyCode.Y;
+import static javafx.scene.input.KeyCode.Z;
+import static javafx.scene.input.KeyCombination.SHORTCUT_DOWN;
+import static org.fxmisc.wellbehaved.event.EventPattern.keyPressed;
+import static org.fxmisc.wellbehaved.event.EventPattern.keyTyped;
+
+import javafx.scene.control.IndexRange;
+import javafx.scene.input.KeyEvent;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.util.UndoUtils;
+import org.fxmisc.wellbehaved.event.InputHandler.Result;
+import org.fxmisc.wellbehaved.event.InputMap;
+import org.fxmisc.wellbehaved.event.Nodes;
+import ua.kpi.editor.client.editing.CommandHistory;
+import ua.kpi.editor.client.editing.DeleteTextCommand;
+import ua.kpi.editor.client.editing.InsertTextCommand;
+import ua.kpi.editor.client.editing.ReplaceTextCommand;
+import ua.kpi.editor.client.editing.TextBuffer;
 
-public class EditorWidget extends CodeArea {
+public class EditorWidget extends CodeArea implements TextBuffer {
+    private final CommandHistory history;
 
-    public EditorWidget() {
+    public EditorWidget(CommandHistory history) {
+        this.history = history;
         setParagraphGraphicFactory(LineNumberFactory.get(this));
+        setUndoManager(UndoUtils.noOpUndoManager());
+        setOnSelectionDropped(e -> { });
         getStyleClass().add("editor");
+
+        // Усі зміни тексту з клавіатури йдуть через команди
+        Nodes.addInputMap(this, InputMap.sequence(
+                InputMap.process(keyTyped(), this::onKeyTyped),
+                InputMap.consume(keyPressed(ENTER), e -> typeText("\n")),
+                InputMap.consume(keyPressed(TAB), e -> typeText("    ")),
+                InputMap.consume(keyPressed(BACK_SPACE), e -> deleteBackward()),
+                InputMap.consume(keyPressed(BACK_SPACE, SHORTCUT_DOWN), e -> deleteBackward()),
+                InputMap.consume(keyPressed(DELETE), e -> deleteForward()),
+                InputMap.consume(keyPressed(DELETE, SHORTCUT_DOWN), e -> deleteForward()),
+                InputMap.consume(keyPressed(Z, SHORTCUT_DOWN), e -> history.undo()),
+                InputMap.consume(keyPressed(Y, SHORTCUT_DOWN), e -> history.redo())));
+    }
+
+    public void typeText(String text) {
+        IndexRange selection = getSelection();
+        if (selection.getLength() == 0) {
+            history.execute(new InsertTextCommand(this, getCaretPosition(), text));
+        } else {
+            history.execute(new ReplaceTextCommand(this, selection.getStart(), selection.getEnd(), text));
+        }
+    }
+
+    @Override
+    public void insert(int position, String text) {
+        insertText(position, text);
+        moveTo(position + text.length());
+        requestFollowCaret();
+    }
+
+    @Override
+    public void delete(int start, int end) {
+        deleteText(start, end);
+        moveTo(start);
+        requestFollowCaret();
+    }
+
+    private Result onKeyTyped(KeyEvent event) {
+        String ch = event.getCharacter();
+        boolean shortcut = event.isControlDown() && !event.isAltDown() || event.isMetaDown();
+        if (ch.isEmpty() || Character.isISOControl(ch.charAt(0)) || shortcut) {
+            return Result.PROCEED;
+        }
+        typeText(ch);
+        return Result.CONSUME;
+    }
+
+    private void deleteBackward() {
+        IndexRange selection = getSelection();
+        if (selection.getLength() > 0) {
+            history.execute(new DeleteTextCommand(this, selection.getStart(), selection.getEnd()));
+        } else if (getCaretPosition() > 0) {
+            history.execute(new DeleteTextCommand(this, getCaretPosition() - 1, getCaretPosition()));
+        }
+    }
+
+    private void deleteForward() {
+        IndexRange selection = getSelection();
+        if (selection.getLength() > 0) {
+            history.execute(new DeleteTextCommand(this, selection.getStart(), selection.getEnd()));
+        } else if (getCaretPosition() < getLength()) {
+            history.execute(new DeleteTextCommand(this, getCaretPosition(), getCaretPosition() + 1));
+        }
     }
 }
