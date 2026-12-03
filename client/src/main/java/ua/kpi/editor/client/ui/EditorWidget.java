@@ -19,8 +19,10 @@ import org.fxmisc.wellbehaved.event.InputHandler.Result;
 import org.fxmisc.wellbehaved.event.InputMap;
 import org.fxmisc.wellbehaved.event.Nodes;
 import ua.kpi.editor.client.editing.CommandHistory;
+import ua.kpi.editor.client.editing.CutCommand;
 import ua.kpi.editor.client.editing.DeleteTextCommand;
 import ua.kpi.editor.client.editing.InsertTextCommand;
+import ua.kpi.editor.client.editing.PasteCommand;
 import ua.kpi.editor.client.editing.ReplaceTextCommand;
 import ua.kpi.editor.client.editing.TextBuffer;
 
@@ -53,6 +55,22 @@ public class EditorWidget extends CodeArea implements TextBuffer {
             history.execute(new InsertTextCommand(this, getCaretPosition(), text));
         } else {
             history.execute(new ReplaceTextCommand(this, selection.getStart(), selection.getEnd(), text));
+        }
+    }
+
+    @Override
+    public void cut() {
+        IndexRange selection = getSelection();
+        if (selection.getLength() > 0) {
+            history.execute(new CutCommand(this, selection.getStart(), selection.getEnd()));
+        }
+    }
+
+    @Override
+    public void paste() {
+        if (PasteCommand.canPaste()) {
+            IndexRange selection = getSelection();
+            history.execute(new PasteCommand(this, selection.getStart(), selection.getEnd()));
         }
     }
 

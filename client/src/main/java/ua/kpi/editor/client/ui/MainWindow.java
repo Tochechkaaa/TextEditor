@@ -5,6 +5,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -62,7 +63,19 @@ public class MainWindow {
         redo.setAccelerator(KeyCombination.keyCombination("Shortcut+Y"));
         redo.setOnAction(e -> history.redo());
 
-        return new Menu("Правка", null, undo, redo);
+        MenuItem cut = new MenuItem("Вирізати");
+        cut.setAccelerator(KeyCombination.keyCombination("Shortcut+X"));
+        cut.setOnAction(e -> editor.cut());
+
+        MenuItem copy = new MenuItem("Копіювати");
+        copy.setAccelerator(KeyCombination.keyCombination("Shortcut+C"));
+        copy.setOnAction(e -> editor.copy());
+
+        MenuItem paste = new MenuItem("Вставити");
+        paste.setAccelerator(KeyCombination.keyCombination("Shortcut+V"));
+        paste.setOnAction(e -> editor.paste());
+
+        return new Menu("Правка", null, undo, redo, new SeparatorMenuItem(), cut, copy, paste);
     }
 
     private void updateTitle() {
