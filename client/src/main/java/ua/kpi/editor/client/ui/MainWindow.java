@@ -20,6 +20,7 @@ public class MainWindow {
     private final CommandHistory history = new CommandHistory();
     private final EditorWidget editor = new EditorWidget(history);
     private final Label caretLabel = new Label("Рядок 1, стовпець 1");
+    private final Label encodingLabel = new Label();
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -30,7 +31,7 @@ public class MainWindow {
                 new Menu("Файл"), createEditMenu(), new Menu("Перехід"),
                 new Menu("Макроси"), new Menu("Сніппети"));
 
-        HBox statusBar = new HBox(caretLabel);
+        HBox statusBar = new HBox(caretLabel, encodingLabel);
         statusBar.getStyleClass().add("status-bar");
 
         BorderPane root = new BorderPane();
@@ -50,6 +51,7 @@ public class MainWindow {
         scene.getStylesheets().add(MainWindow.class.getResource("editor.css").toExternalForm());
 
         updateTitle();
+        updateEncodingLabel();
         stage.setScene(scene);
         stage.show();
     }
@@ -81,6 +83,10 @@ public class MainWindow {
     private void updateTitle() {
         String mark = document.isModified() ? "*" : "";
         stage.setTitle(mark + document.getName() + " — Текстовий редактор");
+    }
+
+    private void updateEncodingLabel() {
+        encodingLabel.setText(document.getEncoding().displayName());
     }
 
     private void updateCaretLabel() {
