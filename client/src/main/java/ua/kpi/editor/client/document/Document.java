@@ -1,12 +1,12 @@
 package ua.kpi.editor.client.document;
 
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import ua.kpi.editor.client.fileio.TextEncoding;
 
 public class Document {
     private Path path;
-    private Charset charset = StandardCharsets.UTF_8;
+    private TextEncoding encoding = TextEncoding.DEFAULT;
+    private String lineSeparator = System.lineSeparator();
     private boolean modified;
 
     public Path getPath() {
@@ -17,12 +17,20 @@ public class Document {
         this.path = path;
     }
 
-    public Charset getCharset() {
-        return charset;
+    public TextEncoding getEncoding() {
+        return encoding;
     }
 
-    public void setCharset(Charset charset) {
-        this.charset = charset;
+    public void setEncoding(TextEncoding encoding) {
+        this.encoding = encoding;
+    }
+
+    public String getLineSeparator() {
+        return lineSeparator;
+    }
+
+    public void setLineSeparator(String lineSeparator) {
+        this.lineSeparator = lineSeparator;
     }
 
     public boolean isModified() {
