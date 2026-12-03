@@ -13,6 +13,7 @@ dependencies {
     implementation "org.openjfx:javafx-controls:${fxVersion}:${fxPlatform}"
 
     implementation 'org.fxmisc.richtext:richtextfx:0.11.5'
+    implementation 'com.github.albfernandez:juniversalchardet:2.5.0'
 }
 
 application {
