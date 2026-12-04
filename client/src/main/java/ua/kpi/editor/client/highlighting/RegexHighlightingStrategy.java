@@ -2,7 +2,6 @@ package ua.kpi.editor.client.highlighting;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -37,11 +36,11 @@ public abstract class RegexHighlightingStrategy implements HighlightingStrategy 
                     .filter(name -> matcher.group(name) != null)
                     .findFirst()
                     .orElseThrow();
-            spans.add(Collections.emptyList(), matcher.start() - last);
-            spans.add(Collections.singleton(styleClass), matcher.end() - matcher.start());
+            spans.add(StyleFlyweightFactory.none(), matcher.start() - last);
+            spans.add(StyleFlyweightFactory.style(styleClass), matcher.end() - matcher.start());
             last = matcher.end();
         }
-        spans.add(Collections.emptyList(), text.length() - last);
+        spans.add(StyleFlyweightFactory.none(), text.length() - last);
         return spans.create();
     }
 }
