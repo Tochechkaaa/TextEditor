@@ -15,3 +15,25 @@
     -fx-background-color: #f2f2f2;
     -fx-border-color: #d0d0d0 transparent transparent transparent;
 }
+
+.editor .keyword {
+    -fx-fill: #0033b3;
+    -fx-font-weight: bold;
+}
+
+.editor .string {
+    -fx-fill: #067d17;
+}
+
+.editor .comment {
+    -fx-fill: #8c8c8c;
+    -fx-font-style: italic;
+}
+
+.editor .number {
+    -fx-fill: #1750eb;
+}
+
+.editor .annotation {
+    -fx-fill: #9e880d;
+}
