@@ -25,6 +25,7 @@ import ua.kpi.editor.client.fileio.DocumentReader;
 import ua.kpi.editor.client.fileio.DocumentWriter;
 import ua.kpi.editor.client.fileio.TextEncoding;
 import ua.kpi.editor.client.fileio.TextFile;
+import ua.kpi.editor.client.highlighting.HighlightingStrategies;
 
 public class MainWindow {
     private final Stage stage;
@@ -175,6 +176,7 @@ public class MainWindow {
         }
         document.setPath(file.toPath());
         updateTitle();
+        editor.setHighlightingStrategy(HighlightingStrategies.forPath(file.toPath()));
         return true;
     }
 
@@ -209,6 +211,7 @@ public class MainWindow {
     }
 
     private void showText(String text) {
+        editor.setHighlightingStrategy(HighlightingStrategies.forPath(document.getPath()));
         editor.replaceText(text);
         editor.moveTo(0);
         editor.requestFollowCaret();
