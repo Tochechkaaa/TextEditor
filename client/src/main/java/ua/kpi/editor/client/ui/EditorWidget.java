@@ -25,9 +25,12 @@ import ua.kpi.editor.client.editing.InsertTextCommand;
 import ua.kpi.editor.client.editing.PasteCommand;
 import ua.kpi.editor.client.editing.ReplaceTextCommand;
 import ua.kpi.editor.client.editing.TextBuffer;
+import ua.kpi.editor.client.highlighting.HighlightingStrategy;
+import ua.kpi.editor.client.highlighting.PlainTextHighlighting;
 
 public class EditorWidget extends CodeArea implements TextBuffer {
     private final CommandHistory history;
+    private HighlightingStrategy highlighting = new PlainTextHighlighting();
 
     public EditorWidget(CommandHistory history) {
         this.history = history;
@@ -47,6 +50,13 @@ public class EditorWidget extends CodeArea implements TextBuffer {
                 InputMap.consume(keyPressed(DELETE, SHORTCUT_DOWN), e -> deleteForward()),
                 InputMap.consume(keyPressed(Z, SHORTCUT_DOWN), e -> history.undo()),
                 InputMap.consume(keyPressed(Y, SHORTCUT_DOWN), e -> history.redo())));
+
+        plainTextChanges().subscribe(change -> applyHighlighting());
+    }
+
+    public void setHighlightingStrategy(HighlightingStrategy strategy) {
+        highlighting = strategy;
+        applyHighlighting();
     }
 
     public void typeText(String text) {
@@ -86,6 +96,12 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         deleteText(start, end);
         moveTo(start);
         requestFollowCaret();
+    }
+
+    private void applyHighlighting() {
+        if (getLength() > 0) {
+            setStyleSpans(0, highlighting.highlight(getText()));
+        }
     }
 
     private Result onKeyTyped(KeyEvent event) {
