@@ -151,7 +151,7 @@ public class MainWindow {
             return;
         }
         try {
-            TextFile loaded = new DocumentReader().read(file.toPath());
+            TextFile loaded = new DocumentReader().handle(file.toPath());
             document.setPath(file.toPath());
             document.setEncoding(loaded.encoding());
             document.setLineSeparator(loaded.lineSeparator());
@@ -180,8 +180,8 @@ public class MainWindow {
 
     private boolean writeTo(Path path) {
         try {
-            new DocumentWriter().write(path, new TextFile(
-                    editor.getText(), document.getEncoding(), document.getLineSeparator()));
+            new DocumentWriter(new TextFile(
+                    editor.getText(), document.getEncoding(), document.getLineSeparator())).handle(path);
             document.setModified(false);
             updateTitle();
             return true;

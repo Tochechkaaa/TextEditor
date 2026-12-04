@@ -6,9 +6,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-public class DocumentWriter {
+public class DocumentWriter extends AbstractFileHandler<Path> {
+    private final TextFile file;
 
-    public void write(Path path, TextFile file) throws IOException {
+    public DocumentWriter(TextFile file) {
+        this.file = file;
+    }
+
+    @Override
+    protected void checkPath(Path path) throws IOException {
+        Path dir = path.toAbsolutePath().getParent();
+        if (dir == null || !Files.isDirectory(dir) || !Files.isWritable(dir)) {
+            throw new IOException("Немає доступу до папки " + dir);
+        }
+        if (Files.exists(path) && !Files.isWritable(path)) {
+            throw new IOException("Файл доступний лише для читання");
+        }
+    }
+
+    @Override
+    protected Path process(Path path) throws IOException {
         TextEncoding encoding = file.encoding();
         String text = file.text().replace("\n", file.lineSeparator());
 
@@ -26,5 +43,11 @@ public class DocumentWriter {
         } finally {
             Files.deleteIfExists(temp);
         }
+        return path;
+    }
+
+    @Override
+    protected String operationName() {
+        return "Помилка запису";
     }
 }
