@@ -3,8 +3,11 @@ package ua.kpi.editor.client.ui;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Optional;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -66,6 +69,12 @@ public class MainWindow {
         Scene scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(MainWindow.class.getResource("editor.css").toExternalForm());
 
+        stage.setOnCloseRequest(e -> {
+            if (!confirmDiscard()) {
+                e.consume();
+            }
+        });
+
         updateTitle();
         updateEncodingLabel();
         stage.setScene(scene);
@@ -90,7 +99,11 @@ public class MainWindow {
         saveAs.setOnAction(e -> saveDocumentAs());
 
         MenuItem exit = new MenuItem("Вихід");
-        exit.setOnAction(e -> stage.close());
+        exit.setOnAction(e -> {
+            if (confirmDiscard()) {
+                stage.close();
+            }
+        });
 
         return new Menu("Файл", null, newFile, open, save, saveAs, new SeparatorMenuItem(), exit);
     }
@@ -120,6 +133,9 @@ public class MainWindow {
     }
 
     private void newDocument() {
+        if (!confirmDiscard()) {
+            return;
+        }
         document.setPath(null);
         document.setEncoding(TextEncoding.DEFAULT);
         document.setLineSeparator(System.lineSeparator());
@@ -127,6 +143,9 @@ public class MainWindow {
     }
 
     private void openDocument() {
+        if (!confirmDiscard()) {
+            return;
+        }
         File file = fileChooser.showOpenDialog(stage);
         if (file == null) {
             return;
@@ -170,6 +189,23 @@ public class MainWindow {
             showError("Не вдалося зберегти файл " + path.getFileName(), e);
             return false;
         }
+    }
+
+    // true, якщо можна закрити поточний текст
+    private boolean confirmDiscard() {
+        if (!document.isModified()) {
+            return true;
+        }
+        ButtonType save = new ButtonType("Зберегти", ButtonBar.ButtonData.YES);
+        ButtonType discard = new ButtonType("Не зберігати", ButtonBar.ButtonData.NO);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "Зберегти зміни у файлі " + document.getName() + "?", save, discard, ButtonType.CANCEL);
+        alert.initOwner(stage);
+        Optional<ButtonType> answer = alert.showAndWait();
+        if (answer.isEmpty() || answer.get() == ButtonType.CANCEL) {
+            return false;
+        }
+        return answer.get() == discard || saveDocument();
     }
 
     private void showText(String text) {
