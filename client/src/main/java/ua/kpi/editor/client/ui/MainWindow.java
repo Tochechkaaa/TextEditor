@@ -1,6 +1,10 @@
 package ua.kpi.editor.client.ui;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -9,10 +13,15 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import ua.kpi.editor.client.document.Document;
 import ua.kpi.editor.client.editing.CommandHistory;
+import ua.kpi.editor.client.fileio.DocumentReader;
+import ua.kpi.editor.client.fileio.DocumentWriter;
+import ua.kpi.editor.client.fileio.TextEncoding;
+import ua.kpi.editor.client.fileio.TextFile;
 
 public class MainWindow {
     private final Stage stage;
@@ -21,6 +30,7 @@ public class MainWindow {
     private final EditorWidget editor = new EditorWidget(history);
     private final Label caretLabel = new Label("Рядок 1, стовпець 1");
     private final Label encodingLabel = new Label();
+    private final FileChooser fileChooser = new FileChooser();
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -28,7 +38,7 @@ public class MainWindow {
 
     public void show() {
         MenuBar menuBar = new MenuBar(
-                new Menu("Файл"), createEditMenu(), new Menu("Перехід"),
+                createFileMenu(), createEditMenu(), new Menu("Перехід"),
                 new Menu("Макроси"), new Menu("Сніппети"));
 
         HBox statusBar = new HBox(caretLabel, encodingLabel);
@@ -47,6 +57,12 @@ public class MainWindow {
             }
         });
 
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Усі файли", "*.*"),
+                new FileChooser.ExtensionFilter("Текст", "*.txt"),
+                new FileChooser.ExtensionFilter("Java", "*.java"),
+                new FileChooser.ExtensionFilter("Python", "*.py"));
+
         Scene scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(MainWindow.class.getResource("editor.css").toExternalForm());
 
@@ -54,6 +70,29 @@ public class MainWindow {
         updateEncodingLabel();
         stage.setScene(scene);
         stage.show();
+    }
+
+    private Menu createFileMenu() {
+        MenuItem newFile = new MenuItem("Новий");
+        newFile.setAccelerator(KeyCombination.keyCombination("Shortcut+N"));
+        newFile.setOnAction(e -> newDocument());
+
+        MenuItem open = new MenuItem("Відкрити…");
+        open.setAccelerator(KeyCombination.keyCombination("Shortcut+O"));
+        open.setOnAction(e -> openDocument());
+
+        MenuItem save = new MenuItem("Зберегти");
+        save.setAccelerator(KeyCombination.keyCombination("Shortcut+S"));
+        save.setOnAction(e -> saveDocument());
+
+        MenuItem saveAs = new MenuItem("Зберегти як…");
+        saveAs.setAccelerator(KeyCombination.keyCombination("Shortcut+Shift+S"));
+        saveAs.setOnAction(e -> saveDocumentAs());
+
+        MenuItem exit = new MenuItem("Вихід");
+        exit.setOnAction(e -> stage.close());
+
+        return new Menu("Файл", null, newFile, open, save, saveAs, new SeparatorMenuItem(), exit);
     }
 
     private Menu createEditMenu() {
@@ -78,6 +117,75 @@ public class MainWindow {
         paste.setOnAction(e -> editor.paste());
 
         return new Menu("Правка", null, undo, redo, new SeparatorMenuItem(), cut, copy, paste);
+    }
+
+    private void newDocument() {
+        document.setPath(null);
+        document.setEncoding(TextEncoding.DEFAULT);
+        document.setLineSeparator(System.lineSeparator());
+        showText("");
+    }
+
+    private void openDocument() {
+        File file = fileChooser.showOpenDialog(stage);
+        if (file == null) {
+            return;
+        }
+        try {
+            TextFile loaded = new DocumentReader().read(file.toPath());
+            document.setPath(file.toPath());
+            document.setEncoding(loaded.encoding());
+            document.setLineSeparator(loaded.lineSeparator());
+            showText(loaded.text());
+        } catch (IOException e) {
+            showError("Не вдалося відкрити файл " + file.getName(), e);
+        }
+    }
+
+    private boolean saveDocument() {
+        if (document.getPath() == null) {
+            return saveDocumentAs();
+        }
+        return writeTo(document.getPath());
+    }
+
+    private boolean saveDocumentAs() {
+        File file = fileChooser.showSaveDialog(stage);
+        if (file == null || !writeTo(file.toPath())) {
+            return false;
+        }
+        document.setPath(file.toPath());
+        updateTitle();
+        return true;
+    }
+
+    private boolean writeTo(Path path) {
+        try {
+            new DocumentWriter().write(path, new TextFile(
+                    editor.getText(), document.getEncoding(), document.getLineSeparator()));
+            document.setModified(false);
+            updateTitle();
+            return true;
+        } catch (IOException e) {
+            showError("Не вдалося зберегти файл " + path.getFileName(), e);
+            return false;
+        }
+    }
+
+    private void showText(String text) {
+        editor.replaceText(text);
+        editor.moveTo(0);
+        editor.requestFollowCaret();
+        history.clear();
+        document.setModified(false);
+        updateTitle();
+        updateEncodingLabel();
+    }
+
+    private void showError(String message, Exception e) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, message + "\n" + e.getMessage());
+        alert.initOwner(stage);
+        alert.showAndWait();
     }
 
     private void updateTitle() {
