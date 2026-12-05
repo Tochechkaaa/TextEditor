@@ -20,6 +20,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import ua.kpi.editor.client.document.Document;
+import ua.kpi.editor.client.document.DocumentEvent;
 import ua.kpi.editor.client.document.EditorEventBus;
 import ua.kpi.editor.client.editing.CommandHistory;
 import ua.kpi.editor.client.fileio.DocumentReader;
@@ -56,12 +57,8 @@ public class MainWindow {
         root.setBottom(statusBar);
 
         editor.caretPositionProperty().addListener((obs, oldPos, newPos) -> updateCaretLabel());
-        editor.plainTextChanges().subscribe(change -> {
-            if (!document.isModified()) {
-                document.setModified(true);
-                updateTitle();
-            }
-        });
+        editor.plainTextChanges().subscribe(change -> document.setModified(true));
+        events.subscribe(this::onDocumentEvent);
 
         fileChooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Усі файли", "*.*"),
@@ -177,8 +174,6 @@ public class MainWindow {
             return false;
         }
         document.setPath(file.toPath());
-        updateTitle();
-        editor.setHighlightingStrategy(HighlightingStrategies.forPath(file.toPath()));
         return true;
     }
 
@@ -187,7 +182,6 @@ public class MainWindow {
             new DocumentWriter(new TextFile(
                     editor.getText(), document.getEncoding(), document.getLineSeparator())).handle(path);
             document.setModified(false);
-            updateTitle();
             return true;
         } catch (IOException e) {
             showError("Не вдалося зберегти файл " + path.getFileName(), e);
@@ -213,20 +207,29 @@ public class MainWindow {
     }
 
     private void showText(String text) {
-        editor.setHighlightingStrategy(HighlightingStrategies.forPath(document.getPath()));
         editor.replaceText(text);
         editor.moveTo(0);
         editor.requestFollowCaret();
         history.clear();
         document.setModified(false);
-        updateTitle();
-        updateEncodingLabel();
     }
 
     private void showError(String message, Exception e) {
         Alert alert = new Alert(Alert.AlertType.ERROR, message + "\n" + e.getMessage());
         alert.initOwner(stage);
         alert.showAndWait();
+    }
+
+    private void onDocumentEvent(DocumentEvent event, Document source) {
+        switch (event) {
+            case PATH_CHANGED -> {
+                updateTitle();
+                editor.setHighlightingStrategy(HighlightingStrategies.forPath(source.getPath()));
+            }
+            case MODIFIED_CHANGED -> updateTitle();
+            case ENCODING_CHANGED -> updateEncodingLabel();
+            default -> { }
+        }
     }
 
     private void updateTitle() {
