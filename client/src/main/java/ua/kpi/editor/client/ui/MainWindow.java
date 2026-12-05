@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.OptionalInt;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
@@ -13,6 +14,7 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -154,7 +156,13 @@ public class MainWindow {
         previousBookmark.setOnAction(e ->
                 document.getBookmarks().previous(editor.getCurrentParagraph()).ifPresent(this::goToLine));
 
-        return new Menu("Перехід", null, toggleBookmark, nextBookmark, previousBookmark);
+        MenuItem goToLine = new MenuItem("Перейти до рядка…");
+        goToLine.setAccelerator(KeyCombination.keyCombination("Shortcut+G"));
+        goToLine.setOnAction(e -> askNumber("Перехід до рядка", "Рядок", editor.getParagraphs().size())
+                .ifPresent(line -> goToLine(line - 1)));
+
+        return new Menu("Перехід", null, goToLine, new SeparatorMenuItem(),
+                toggleBookmark, nextBookmark, previousBookmark);
     }
 
     private void newDocument() {
@@ -240,6 +248,29 @@ public class MainWindow {
         document.setModified(false);
     }
 
+    // Число від 1 до max або порожньо, якщо користувач скасував
+    private OptionalInt askNumber(String title, String label, int max) {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.initOwner(stage);
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+        dialog.setContentText(label + " (1–" + max + "):");
+        Optional<String> answer = dialog.showAndWait();
+        if (answer.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        try {
+            int number = Integer.parseInt(answer.get().trim());
+            if (number >= 1 && number <= max) {
+                return OptionalInt.of(number);
+            }
+        } catch (NumberFormatException e) {
+            // нижче покажемо ту саму помилку
+        }
+        showError("Некоректне значення", new IllegalArgumentException("Введіть число від 1 до " + max));
+        return OptionalInt.empty();
+    }
+
     private void goToLine(int line) {
         editor.moveTo(line, 0);
         editor.requestFollowCaret();
@@ -265,7 +296,6 @@ public class MainWindow {
             case MODIFIED_CHANGED -> updateTitle();
             case ENCODING_CHANGED -> updateEncodingLabel();
             case BOOKMARKS_CHANGED -> editor.refreshGutter();
-            default -> { }
         }
     }
 
