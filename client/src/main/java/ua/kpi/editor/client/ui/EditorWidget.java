@@ -10,10 +10,17 @@ import static javafx.scene.input.KeyCombination.SHORTCUT_DOWN;
 import static org.fxmisc.wellbehaved.event.EventPattern.keyPressed;
 import static org.fxmisc.wellbehaved.event.EventPattern.keyTyped;
 
+import java.time.Duration;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javafx.concurrent.Task;
 import javafx.scene.control.IndexRange;
 import javafx.scene.input.KeyEvent;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.util.UndoUtils;
 import org.fxmisc.wellbehaved.event.InputHandler.Result;
 import org.fxmisc.wellbehaved.event.InputMap;
@@ -31,6 +38,11 @@ import ua.kpi.editor.client.highlighting.PlainTextHighlighting;
 public class EditorWidget extends CodeArea implements TextBuffer {
     private final CommandHistory history;
     private HighlightingStrategy highlighting = new PlainTextHighlighting();
+    private final ExecutorService highlightExecutor = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "highlighting");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public EditorWidget(CommandHistory history) {
         this.history = history;
@@ -51,7 +63,14 @@ public class EditorWidget extends CodeArea implements TextBuffer {
                 InputMap.consume(keyPressed(Z, SHORTCUT_DOWN), e -> history.undo()),
                 InputMap.consume(keyPressed(Y, SHORTCUT_DOWN), e -> history.redo())));
 
-        plainTextChanges().subscribe(change -> applyHighlighting());
+        // Підсвічування у фоновому потоці, коли користувач зробив паузу
+        multiPlainChanges()
+                .successionEnds(Duration.ofMillis(150))
+                .retainLatestUntilLater(highlightExecutor)
+                .supplyTask(this::highlightAsync)
+                .awaitLatest(multiPlainChanges())
+                .filterMap(result -> result.isSuccess() ? Optional.of(result.get()) : Optional.empty())
+                .subscribe(this::applyStyles);
     }
 
     public void setHighlightingStrategy(HighlightingStrategy strategy) {
@@ -96,6 +115,25 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         deleteText(start, end);
         moveTo(start);
         requestFollowCaret();
+    }
+
+    private Task<StyleSpans<Collection<String>>> highlightAsync() {
+        String text = getText();
+        HighlightingStrategy strategy = highlighting;
+        Task<StyleSpans<Collection<String>>> task = new Task<>() {
+            @Override
+            protected StyleSpans<Collection<String>> call() {
+                return strategy.highlight(text);
+            }
+        };
+        highlightExecutor.execute(task);
+        return task;
+    }
+
+    private void applyStyles(StyleSpans<Collection<String>> spans) {
+        if (spans.length() == getLength() && getLength() > 0) {
+            setStyleSpans(0, spans);
+        }
     }
 
     private void applyHighlighting() {
