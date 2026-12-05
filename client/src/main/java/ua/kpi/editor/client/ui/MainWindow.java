@@ -211,6 +211,7 @@ public class MainWindow {
         editor.moveTo(0);
         editor.requestFollowCaret();
         history.clear();
+        document.getBookmarks().clear();
         document.setModified(false);
     }
 

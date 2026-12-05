@@ -6,6 +6,7 @@ import ua.kpi.editor.client.fileio.TextEncoding;
 
 public class Document {
     private final EditorEventBus events;
+    private final BookmarkManager bookmarks;
     private Path path;
     private TextEncoding encoding = TextEncoding.DEFAULT;
     private String lineSeparator = System.lineSeparator();
@@ -13,6 +14,7 @@ public class Document {
 
     public Document(EditorEventBus events) {
         this.events = events;
+        this.bookmarks = new BookmarkManager(() -> events.publish(DocumentEvent.BOOKMARKS_CHANGED, this));
     }
 
     public Path getPath() {
@@ -54,6 +56,10 @@ public class Document {
             this.modified = modified;
             events.publish(DocumentEvent.MODIFIED_CHANGED, this);
         }
+    }
+
+    public BookmarkManager getBookmarks() {
+        return bookmarks;
     }
 
     public String getName() {
