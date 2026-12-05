@@ -19,6 +19,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
+import org.fxmisc.richtext.model.TwoDimensional.Bias;
 import ua.kpi.editor.client.document.Document;
 import ua.kpi.editor.client.document.DocumentEvent;
 import ua.kpi.editor.client.document.EditorEventBus;
@@ -45,7 +46,7 @@ public class MainWindow {
 
     public void show() {
         MenuBar menuBar = new MenuBar(
-                createFileMenu(), createEditMenu(), new Menu("Перехід"),
+                createFileMenu(), createEditMenu(), createNavigateMenu(),
                 new Menu("Макроси"), new Menu("Сніппети"));
 
         HBox statusBar = new HBox(caretLabel, encodingLabel);
@@ -57,7 +58,12 @@ public class MainWindow {
         root.setBottom(statusBar);
 
         editor.caretPositionProperty().addListener((obs, oldPos, newPos) -> updateCaretLabel());
-        editor.plainTextChanges().subscribe(change -> document.setModified(true));
+        editor.plainTextChanges().subscribe(change -> {
+            document.setModified(true);
+            int line = editor.offsetToPosition(change.getPosition(), Bias.Forward).getMajor();
+            int delta = countLines(change.getInserted()) - countLines(change.getRemoved());
+            document.getBookmarks().shiftLines(line, delta);
+        });
         events.subscribe(this::onDocumentEvent);
 
         fileChooser.getExtensionFilters().addAll(
@@ -130,6 +136,14 @@ public class MainWindow {
         paste.setOnAction(e -> editor.paste());
 
         return new Menu("Правка", null, undo, redo, new SeparatorMenuItem(), cut, copy, paste);
+    }
+
+    private Menu createNavigateMenu() {
+        MenuItem toggleBookmark = new MenuItem("Поставити / зняти закладку");
+        toggleBookmark.setAccelerator(KeyCombination.keyCombination("Shortcut+F2"));
+        toggleBookmark.setOnAction(e -> document.getBookmarks().toggle(editor.getCurrentParagraph()));
+
+        return new Menu("Перехід", null, toggleBookmark);
     }
 
     private void newDocument() {
@@ -213,6 +227,10 @@ public class MainWindow {
         history.clear();
         document.getBookmarks().clear();
         document.setModified(false);
+    }
+
+    private static int countLines(String text) {
+        return (int) text.chars().filter(ch -> ch == '\n').count();
     }
 
     private void showError(String message, Exception e) {
