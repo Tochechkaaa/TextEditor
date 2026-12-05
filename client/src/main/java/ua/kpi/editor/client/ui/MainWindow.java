@@ -20,6 +20,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import ua.kpi.editor.client.document.Document;
+import ua.kpi.editor.client.document.EditorEventBus;
 import ua.kpi.editor.client.editing.CommandHistory;
 import ua.kpi.editor.client.fileio.DocumentReader;
 import ua.kpi.editor.client.fileio.DocumentWriter;
@@ -29,7 +30,8 @@ import ua.kpi.editor.client.highlighting.HighlightingStrategies;
 
 public class MainWindow {
     private final Stage stage;
-    private final Document document = new Document();
+    private final EditorEventBus events = new EditorEventBus();
+    private final Document document = new Document(events);
     private final CommandHistory history = new CommandHistory();
     private final EditorWidget editor = new EditorWidget(history);
     private final Label caretLabel = new Label("Рядок 1, стовпець 1");

@@ -1,20 +1,29 @@
 package ua.kpi.editor.client.document;
 
 import java.nio.file.Path;
+import java.util.Objects;
 import ua.kpi.editor.client.fileio.TextEncoding;
 
 public class Document {
+    private final EditorEventBus events;
     private Path path;
     private TextEncoding encoding = TextEncoding.DEFAULT;
     private String lineSeparator = System.lineSeparator();
     private boolean modified;
+
+    public Document(EditorEventBus events) {
+        this.events = events;
+    }
 
     public Path getPath() {
         return path;
     }
 
     public void setPath(Path path) {
-        this.path = path;
+        if (!Objects.equals(this.path, path)) {
+            this.path = path;
+            events.publish(DocumentEvent.PATH_CHANGED, this);
+        }
     }
 
     public TextEncoding getEncoding() {
@@ -22,7 +31,10 @@ public class Document {
     }
 
     public void setEncoding(TextEncoding encoding) {
-        this.encoding = encoding;
+        if (!this.encoding.equals(encoding)) {
+            this.encoding = encoding;
+            events.publish(DocumentEvent.ENCODING_CHANGED, this);
+        }
     }
 
     public String getLineSeparator() {
@@ -38,7 +50,10 @@ public class Document {
     }
 
     public void setModified(boolean modified) {
-        this.modified = modified;
+        if (this.modified != modified) {
+            this.modified = modified;
+            events.publish(DocumentEvent.MODIFIED_CHANGED, this);
+        }
     }
 
     public String getName() {
