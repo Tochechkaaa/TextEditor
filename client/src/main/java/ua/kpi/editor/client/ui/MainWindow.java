@@ -143,7 +143,17 @@ public class MainWindow {
         toggleBookmark.setAccelerator(KeyCombination.keyCombination("Shortcut+F2"));
         toggleBookmark.setOnAction(e -> document.getBookmarks().toggle(editor.getCurrentParagraph()));
 
-        return new Menu("Перехід", null, toggleBookmark);
+        MenuItem nextBookmark = new MenuItem("Наступна закладка");
+        nextBookmark.setAccelerator(KeyCombination.keyCombination("F2"));
+        nextBookmark.setOnAction(e ->
+                document.getBookmarks().next(editor.getCurrentParagraph()).ifPresent(this::goToLine));
+
+        MenuItem previousBookmark = new MenuItem("Попередня закладка");
+        previousBookmark.setAccelerator(KeyCombination.keyCombination("Shift+F2"));
+        previousBookmark.setOnAction(e ->
+                document.getBookmarks().previous(editor.getCurrentParagraph()).ifPresent(this::goToLine));
+
+        return new Menu("Перехід", null, toggleBookmark, nextBookmark, previousBookmark);
     }
 
     private void newDocument() {
@@ -227,6 +237,12 @@ public class MainWindow {
         history.clear();
         document.getBookmarks().clear();
         document.setModified(false);
+    }
+
+    private void goToLine(int line) {
+        editor.moveTo(line, 0);
+        editor.requestFollowCaret();
+        editor.requestFocus();
     }
 
     private static int countLines(String text) {
