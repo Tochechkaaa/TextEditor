@@ -65,6 +65,7 @@ public class MainWindow {
             document.getBookmarks().shiftLines(line, delta);
         });
         events.subscribe(this::onDocumentEvent);
+        editor.setBookmarkChecker(document.getBookmarks()::contains);
 
         fileChooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Усі файли", "*.*"),
@@ -263,6 +264,7 @@ public class MainWindow {
             }
             case MODIFIED_CHANGED -> updateTitle();
             case ENCODING_CHANGED -> updateEncodingLabel();
+            case BOOKMARKS_CHANGED -> editor.refreshGutter();
             default -> { }
         }
     }

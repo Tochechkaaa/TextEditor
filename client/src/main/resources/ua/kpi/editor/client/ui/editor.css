@@ -37,3 +37,12 @@
 .editor .annotation {
     -fx-fill: #9e880d;
 }
+
+.editor .gutter {
+    -fx-background-color: #f2f2f2;
+    -fx-padding: 0 0 0 4;
+}
+
+.editor .bookmark-marker {
+    -fx-fill: #3d7be0;
+}

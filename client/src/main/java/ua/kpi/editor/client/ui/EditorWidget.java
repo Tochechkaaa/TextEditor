@@ -15,9 +15,15 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import javafx.concurrent.Task;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.IndexRange;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.shape.Circle;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.StyleSpans;
@@ -37,6 +43,8 @@ import ua.kpi.editor.client.highlighting.PlainTextHighlighting;
 
 public class EditorWidget extends CodeArea implements TextBuffer {
     private final CommandHistory history;
+    private final IntFunction<Node> lineNumbers = LineNumberFactory.get(this);
+    private IntPredicate bookmarked = line -> false;
     private HighlightingStrategy highlighting = new PlainTextHighlighting();
     private final ExecutorService highlightExecutor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "highlighting");
@@ -46,7 +54,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
 
     public EditorWidget(CommandHistory history) {
         this.history = history;
-        setParagraphGraphicFactory(LineNumberFactory.get(this));
+        setParagraphGraphicFactory(this::createGutter);
         setUndoManager(UndoUtils.noOpUndoManager());
         setOnSelectionDropped(e -> { });
         getStyleClass().add("editor");
@@ -71,6 +79,16 @@ public class EditorWidget extends CodeArea implements TextBuffer {
                 .awaitLatest(multiPlainChanges())
                 .filterMap(result -> result.isSuccess() ? Optional.of(result.get()) : Optional.empty())
                 .subscribe(this::applyStyles);
+    }
+
+    public void setBookmarkChecker(IntPredicate checker) {
+        bookmarked = checker;
+        refreshGutter();
+    }
+
+    public void refreshGutter() {
+        setParagraphGraphicFactory(null);
+        setParagraphGraphicFactory(this::createGutter);
     }
 
     public void setHighlightingStrategy(HighlightingStrategy strategy) {
@@ -115,6 +133,17 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         deleteText(start, end);
         moveTo(start);
         requestFollowCaret();
+    }
+
+    // Номер рядка + позначка закладки
+    private Node createGutter(int line) {
+        Circle marker = new Circle(4);
+        marker.getStyleClass().add("bookmark-marker");
+        marker.setVisible(bookmarked.test(line));
+        HBox gutter = new HBox(4, marker, lineNumbers.apply(line));
+        gutter.setAlignment(Pos.CENTER_LEFT);
+        gutter.getStyleClass().add("gutter");
+        return gutter;
     }
 
     private Task<StyleSpans<Collection<String>>> highlightAsync() {
