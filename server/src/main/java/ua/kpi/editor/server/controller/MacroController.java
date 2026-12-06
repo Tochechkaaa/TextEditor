@@ -1,5 +1,6 @@
 package ua.kpi.editor.server.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,7 +36,7 @@ public class MacroController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Macro create(@RequestBody Macro macro) {
+    public Macro create(@Valid @RequestBody Macro macro) {
         return repository.insert(macro);
     }
 
