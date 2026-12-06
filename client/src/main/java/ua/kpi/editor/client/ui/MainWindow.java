@@ -25,6 +25,7 @@ import org.fxmisc.richtext.model.TwoDimensional.Bias;
 import ua.kpi.editor.client.document.Document;
 import ua.kpi.editor.client.document.DocumentEvent;
 import ua.kpi.editor.client.document.EditorEventBus;
+import ua.kpi.editor.client.document.PageLayout;
 import ua.kpi.editor.client.editing.CommandHistory;
 import ua.kpi.editor.client.fileio.DocumentReader;
 import ua.kpi.editor.client.fileio.DocumentWriter;
@@ -38,7 +39,7 @@ public class MainWindow {
     private final Document document = new Document(events);
     private final CommandHistory history = new CommandHistory();
     private final EditorWidget editor = new EditorWidget(history);
-    private final Label caretLabel = new Label("Рядок 1, стовпець 1");
+    private final Label caretLabel = new Label("Рядок 1, стовпець 1    Сторінка 1 з 1");
     private final Label encodingLabel = new Label();
     private final FileChooser fileChooser = new FileChooser();
 
@@ -161,7 +162,13 @@ public class MainWindow {
         goToLine.setOnAction(e -> askNumber("Перехід до рядка", "Рядок", editor.getParagraphs().size())
                 .ifPresent(line -> goToLine(line - 1)));
 
-        return new Menu("Перехід", null, goToLine, new SeparatorMenuItem(),
+        MenuItem goToPage = new MenuItem("Перейти до сторінки…");
+        goToPage.setAccelerator(KeyCombination.keyCombination("Shortcut+Shift+G"));
+        goToPage.setOnAction(e -> askNumber("Перехід до сторінки", "Сторінка",
+                PageLayout.pageCount(editor.getParagraphs().size()))
+                .ifPresent(page -> goToLine(PageLayout.firstLineOfPage(page))));
+
+        return new Menu("Перехід", null, goToLine, goToPage, new SeparatorMenuItem(),
                 toggleBookmark, nextBookmark, previousBookmark);
     }
 
@@ -309,7 +316,9 @@ public class MainWindow {
     }
 
     private void updateCaretLabel() {
-        caretLabel.setText("Рядок %d, стовпець %d".formatted(
-                editor.getCurrentParagraph() + 1, editor.getCaretColumn() + 1));
+        int line = editor.getCurrentParagraph();
+        caretLabel.setText("Рядок %d, стовпець %d    Сторінка %d з %d".formatted(
+                line + 1, editor.getCaretColumn() + 1,
+                PageLayout.pageOfLine(line), PageLayout.pageCount(editor.getParagraphs().size())));
     }
 }
