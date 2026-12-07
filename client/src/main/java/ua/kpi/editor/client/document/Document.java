@@ -1,6 +1,7 @@
 package ua.kpi.editor.client.document;
 
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Objects;
 import ua.kpi.editor.client.fileio.TextEncoding;
 
@@ -60,6 +61,15 @@ public class Document {
 
     public BookmarkManager getBookmarks() {
         return bookmarks;
+    }
+
+    // Мова для сніппетів і підказок: java, python або text
+    public String getLanguage() {
+        String name = path == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".java")) {
+            return "java";
+        }
+        return name.endsWith(".py") ? "python" : "text";
     }
 
     public String getName() {

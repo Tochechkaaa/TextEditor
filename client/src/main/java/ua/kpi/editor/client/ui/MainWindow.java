@@ -3,8 +3,13 @@ package ua.kpi.editor.client.ui;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
@@ -27,11 +32,16 @@ import ua.kpi.editor.client.document.DocumentEvent;
 import ua.kpi.editor.client.document.EditorEventBus;
 import ua.kpi.editor.client.document.PageLayout;
 import ua.kpi.editor.client.editing.CommandHistory;
+import ua.kpi.editor.client.editing.SnippetExpander;
 import ua.kpi.editor.client.fileio.DocumentReader;
 import ua.kpi.editor.client.fileio.DocumentWriter;
 import ua.kpi.editor.client.fileio.TextEncoding;
 import ua.kpi.editor.client.fileio.TextFile;
 import ua.kpi.editor.client.highlighting.HighlightingStrategies;
+import ua.kpi.editor.client.remote.LocalCache;
+import ua.kpi.editor.client.remote.ServiceClient;
+import ua.kpi.editor.client.remote.Snippet;
+import ua.kpi.editor.client.remote.SnippetService;
 
 public class MainWindow {
     private final Stage stage;
@@ -42,6 +52,10 @@ public class MainWindow {
     private final Label caretLabel = new Label("Рядок 1, стовпець 1    Сторінка 1 з 1");
     private final Label encodingLabel = new Label();
     private final FileChooser fileChooser = new FileChooser();
+    private final Label serviceLabel = new Label();
+    private final SnippetService snippetService = new SnippetService(new ServiceClient(), new LocalCache());
+    private final SnippetExpander snippetExpander = new SnippetExpander();
+    private List<Snippet> snippets = List.of();
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -52,7 +66,7 @@ public class MainWindow {
                 createFileMenu(), createEditMenu(), createNavigateMenu(),
                 new Menu("Макроси"), new Menu("Сніппети"));
 
-        HBox statusBar = new HBox(caretLabel, encodingLabel);
+        HBox statusBar = new HBox(caretLabel, encodingLabel, serviceLabel);
         statusBar.getStyleClass().add("status-bar");
 
         BorderPane root = new BorderPane();
@@ -68,6 +82,8 @@ public class MainWindow {
             document.getBookmarks().shiftLines(line, delta);
         });
         events.subscribe(this::onDocumentEvent);
+        editor.setSnippetExpander(snippetExpander);
+        reloadSnippets();
         editor.setBookmarkChecker(document.getBookmarks()::contains);
 
         fileChooser.getExtensionFilters().addAll(
@@ -288,6 +304,24 @@ public class MainWindow {
         return (int) text.chars().filter(ch -> ch == '\n').count();
     }
 
+    // Сніппети вантажаться у фоні, щоб не блокувати вікно
+    private void reloadSnippets() {
+        CompletableFuture.supplyAsync(snippetService::findAll).thenAccept(loaded -> Platform.runLater(() -> {
+            snippets = loaded;
+            serviceLabel.setText(snippetService.isOffline() ? "Сервіс: офлайн" : "Сервіс: онлайн");
+            applySnippets();
+        }));
+    }
+
+    private void applySnippets() {
+        Map<String, String> bodies = new HashMap<>();
+        snippets.stream().filter(s -> Snippet.ANY_LANGUAGE.equals(s.language()))
+                .forEach(s -> bodies.put(s.trigger(), s.body()));
+        snippets.stream().filter(s -> s.language().equalsIgnoreCase(document.getLanguage()))
+                .forEach(s -> bodies.put(s.trigger(), s.body()));
+        snippetExpander.setSnippets(bodies);
+    }
+
     private void showError(String message, Exception e) {
         Alert alert = new Alert(Alert.AlertType.ERROR, message + "\n" + e.getMessage());
         alert.initOwner(stage);
@@ -299,6 +333,7 @@ public class MainWindow {
             case PATH_CHANGED -> {
                 updateTitle();
                 editor.setHighlightingStrategy(HighlightingStrategies.forPath(source.getPath()));
+                applySnippets();
             }
             case MODIFIED_CHANGED -> updateTitle();
             case ENCODING_CHANGED -> updateEncodingLabel();

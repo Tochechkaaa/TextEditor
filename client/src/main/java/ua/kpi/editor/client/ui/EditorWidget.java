@@ -37,12 +37,14 @@ import ua.kpi.editor.client.editing.DeleteTextCommand;
 import ua.kpi.editor.client.editing.InsertTextCommand;
 import ua.kpi.editor.client.editing.PasteCommand;
 import ua.kpi.editor.client.editing.ReplaceTextCommand;
+import ua.kpi.editor.client.editing.SnippetExpander;
 import ua.kpi.editor.client.editing.TextBuffer;
 import ua.kpi.editor.client.highlighting.HighlightingStrategy;
 import ua.kpi.editor.client.highlighting.PlainTextHighlighting;
 
 public class EditorWidget extends CodeArea implements TextBuffer {
     private final CommandHistory history;
+    private SnippetExpander snippets = new SnippetExpander();
     private final IntFunction<Node> lineNumbers = LineNumberFactory.get(this);
     private IntPredicate bookmarked = line -> false;
     private HighlightingStrategy highlighting = new PlainTextHighlighting();
@@ -63,7 +65,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         Nodes.addInputMap(this, InputMap.sequence(
                 InputMap.process(keyTyped(), this::onKeyTyped),
                 InputMap.consume(keyPressed(ENTER), e -> typeText("\n")),
-                InputMap.consume(keyPressed(TAB), e -> typeText("    ")),
+                InputMap.consume(keyPressed(TAB), e -> onTab()),
                 InputMap.consume(keyPressed(BACK_SPACE), e -> deleteBackward()),
                 InputMap.consume(keyPressed(BACK_SPACE, SHORTCUT_DOWN), e -> deleteBackward()),
                 InputMap.consume(keyPressed(DELETE), e -> deleteForward()),
@@ -89,6 +91,10 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     public void refreshGutter() {
         setParagraphGraphicFactory(null);
         setParagraphGraphicFactory(this::createGutter);
+    }
+
+    public void setSnippetExpander(SnippetExpander expander) {
+        snippets = expander;
     }
 
     public void setHighlightingStrategy(HighlightingStrategy strategy) {
@@ -169,6 +175,17 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         if (getLength() > 0) {
             setStyleSpans(0, highlighting.highlight(getText()));
         }
+    }
+
+    private void onTab() {
+        if (getSelection().getLength() == 0) {
+            var expansion = snippets.createExpansion(this, getText(0, getCaretPosition()), getCaretPosition());
+            if (expansion.isPresent()) {
+                history.execute(expansion.get());
+                return;
+            }
+        }
+        typeText("    ");
     }
 
     private Result onKeyTyped(KeyEvent event) {
