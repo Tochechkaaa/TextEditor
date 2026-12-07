@@ -69,7 +69,7 @@ public class MainWindow {
     public void show() {
         MenuBar menuBar = new MenuBar(
                 createFileMenu(), createEditMenu(), createNavigateMenu(),
-                new Menu("Макроси"), new Menu("Сніппети"));
+                new Menu("Макроси"), createSnippetsMenu());
 
         HBox statusBar = new HBox(caretLabel, encodingLabel, serviceLabel);
         statusBar.getStyleClass().add("status-bar");
@@ -217,6 +217,16 @@ public class MainWindow {
 
         return new Menu("Перехід", null, goToLine, goToPage, new SeparatorMenuItem(),
                 toggleBookmark, nextBookmark, previousBookmark);
+    }
+
+    private Menu createSnippetsMenu() {
+        MenuItem manage = new MenuItem("Керування сніппетами…");
+        manage.setOnAction(e -> new SnippetsWindow(stage, snippetService, this::reloadSnippets).show());
+
+        MenuItem hint = new MenuItem("Розгорнути: введіть тригер і натисніть Tab");
+        hint.setDisable(true);
+
+        return new Menu("Сніппети", null, manage, hint);
     }
 
     private void newDocument() {
