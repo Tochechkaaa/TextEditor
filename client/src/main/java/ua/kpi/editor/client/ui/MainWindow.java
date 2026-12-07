@@ -12,17 +12,22 @@ import java.util.concurrent.CompletableFuture;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToolBar;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
@@ -70,7 +75,7 @@ public class MainWindow {
         statusBar.getStyleClass().add("status-bar");
 
         BorderPane root = new BorderPane();
-        root.setTop(menuBar);
+        root.setTop(new VBox(menuBar, createToolBar()));
         root.setCenter(new VirtualizedScrollPane<>(editor));
         root.setBottom(statusBar);
 
@@ -105,6 +110,32 @@ public class MainWindow {
         updateEncodingLabel();
         stage.setScene(scene);
         stage.show();
+    }
+
+    private ToolBar createToolBar() {
+        return new ToolBar(
+                toolButton("Новий", "Новий файл (Ctrl+N)", this::newDocument),
+                toolButton("Відкрити", "Відкрити файл (Ctrl+O)", this::openDocument),
+                toolButton("Зберегти", "Зберегти (Ctrl+S)", this::saveDocument),
+                new Separator(),
+                toolButton("↶", "Скасувати (Ctrl+Z)", history::undo),
+                toolButton("↷", "Повторити (Ctrl+Y)", history::redo),
+                new Separator(),
+                toolButton("Вирізати", "Вирізати (Ctrl+X)", editor::cut),
+                toolButton("Копіювати", "Копіювати (Ctrl+C)", editor::copy),
+                toolButton("Вставити", "Вставити (Ctrl+V)", editor::paste));
+    }
+
+    private Button toolButton(String text, String hint, Runnable action) {
+        Button button = new Button(text);
+        button.setTooltip(new Tooltip(hint));
+        button.setFocusTraversable(false);
+        button.getStyleClass().add("tool-button");
+        button.setOnAction(e -> {
+            action.run();
+            editor.requestFocus();
+        });
+        return button;
     }
 
     private Menu createFileMenu() {

@@ -46,3 +46,25 @@
 .editor .bookmark-marker {
     -fx-fill: #3d7be0;
 }
+
+.tool-bar {
+    -fx-background-color: #fafafa;
+    -fx-border-color: transparent transparent #d0d0d0 transparent;
+    -fx-padding: 4 6 4 6;
+    -fx-spacing: 4;
+}
+
+.tool-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-padding: 3 10 3 10;
+    -fx-text-fill: #333333;
+}
+
+.tool-button:hover {
+    -fx-background-color: #e6eefb;
+}
+
+.tool-button:pressed {
+    -fx-background-color: #cfdcf5;
+}
