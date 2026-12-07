@@ -1,0 +1,29 @@
+package ua.kpi.editor.client.editing;
+
+class StringTextBuffer implements TextBuffer {
+    private final StringBuilder text;
+
+    StringTextBuffer(String initial) {
+        text = new StringBuilder(initial);
+    }
+
+    @Override
+    public void insert(int position, String value) {
+        text.insert(position, value);
+    }
+
+    @Override
+    public void delete(int start, int end) {
+        text.delete(start, end);
+    }
+
+    @Override
+    public String getText(int start, int end) {
+        return text.substring(start, end);
+    }
+
+    @Override
+    public String toString() {
+        return text.toString();
+    }
+}
