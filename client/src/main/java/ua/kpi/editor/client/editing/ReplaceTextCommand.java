@@ -1,5 +1,7 @@
 package ua.kpi.editor.client.editing;
 
+import java.util.Optional;
+
 // Заміна виділеного фрагмента новим текстом
 public class ReplaceTextCommand implements EditorCommand {
     private final TextBuffer buffer;
@@ -26,5 +28,10 @@ public class ReplaceTextCommand implements EditorCommand {
     public void undo() {
         buffer.delete(start, start + text.length());
         buffer.insert(start, removed);
+    }
+
+    @Override
+    public Optional<RecordedEdit> describe() {
+        return Optional.of(new RecordedEdit(RecordedEdit.Type.REPLACE, start, end, text));
     }
 }
