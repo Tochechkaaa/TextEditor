@@ -66,6 +66,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
 
     public EditorWidget(CommandHistory history) {
         this.history = history;
+        hints.setOnChoose(this::acceptHint);
         setParagraphGraphicFactory(this::createGutter);
         setUndoManager(UndoUtils.noOpUndoManager());
         setOnSelectionDropped(e -> { });
@@ -74,9 +75,14 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         // Усі зміни тексту з клавіатури йдуть через команди
         Nodes.addInputMap(this, InputMap.sequence(
                 InputMap.process(keyTyped(), this::onKeyTyped),
+                InputMap.consumeWhen(keyPressed(ENTER), hints::isShowing, e -> acceptHint(hints.selected())),
+                InputMap.consumeWhen(keyPressed(TAB), hints::isShowing, e -> acceptHint(hints.selected())),
                 InputMap.consume(keyPressed(ENTER), e -> typeText("\n")),
                 InputMap.consume(keyPressed(TAB), e -> onTab()),
-                InputMap.consume(keyPressed(BACK_SPACE), e -> deleteBackward()),
+                InputMap.consume(keyPressed(BACK_SPACE), e -> {
+                    deleteBackward();
+                    refreshHints();
+                }),
                 InputMap.consume(keyPressed(BACK_SPACE, SHORTCUT_DOWN), e -> deleteBackward()),
                 InputMap.consume(keyPressed(DELETE), e -> deleteForward()),
                 InputMap.consume(keyPressed(DELETE, SHORTCUT_DOWN), e -> deleteForward()),
@@ -208,6 +214,23 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         hints.show(this, caret.get().getMinX(), caret.get().getMaxY(), items);
     }
 
+    private void refreshHints() {
+        if (hints.isShowing()) {
+            showHints();
+        }
+    }
+
+    // Замінює початок слова вибраною підказкою
+    private void acceptHint(String hint) {
+        hints.hide();
+        if (hint == null) {
+            return;
+        }
+        int caret = getCaretPosition();
+        String prefix = AutocompleteProvider.wordBefore(getText(0, caret), caret);
+        history.execute(new ReplaceTextCommand(this, caret - prefix.length(), caret, hint));
+    }
+
     private void onTab() {
         if (getSelection().getLength() == 0) {
             var expansion = snippets.createExpansion(this, getText(0, getCaretPosition()), getCaretPosition());
@@ -226,6 +249,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
             return Result.PROCEED;
         }
         typeText(ch);
+        refreshHints();
         return Result.CONSUME;
     }
 
