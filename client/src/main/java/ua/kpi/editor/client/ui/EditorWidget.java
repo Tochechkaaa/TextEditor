@@ -2,8 +2,12 @@ package ua.kpi.editor.client.ui;
 
 import static javafx.scene.input.KeyCode.BACK_SPACE;
 import static javafx.scene.input.KeyCode.DELETE;
+import static javafx.scene.input.KeyCode.DOWN;
 import static javafx.scene.input.KeyCode.ENTER;
+import static javafx.scene.input.KeyCode.ESCAPE;
+import static javafx.scene.input.KeyCode.SPACE;
 import static javafx.scene.input.KeyCode.TAB;
+import static javafx.scene.input.KeyCode.UP;
 import static javafx.scene.input.KeyCode.Y;
 import static javafx.scene.input.KeyCode.Z;
 import static javafx.scene.input.KeyCombination.SHORTCUT_DOWN;
@@ -12,11 +16,13 @@ import static org.fxmisc.wellbehaved.event.EventPattern.keyTyped;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.Supplier;
 import javafx.concurrent.Task;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -31,6 +37,7 @@ import org.fxmisc.richtext.util.UndoUtils;
 import org.fxmisc.wellbehaved.event.InputHandler.Result;
 import org.fxmisc.wellbehaved.event.InputMap;
 import org.fxmisc.wellbehaved.event.Nodes;
+import ua.kpi.editor.client.editing.AutocompleteProvider;
 import ua.kpi.editor.client.editing.CommandHistory;
 import ua.kpi.editor.client.editing.CutCommand;
 import ua.kpi.editor.client.editing.DeleteTextCommand;
@@ -45,6 +52,9 @@ import ua.kpi.editor.client.highlighting.PlainTextHighlighting;
 public class EditorWidget extends CodeArea implements TextBuffer {
     private final CommandHistory history;
     private SnippetExpander snippets = new SnippetExpander();
+    private final AutocompletePopup hints = new AutocompletePopup();
+    private AutocompleteProvider autocomplete = new AutocompleteProvider(List.of());
+    private Supplier<String> language = () -> "text";
     private final IntFunction<Node> lineNumbers = LineNumberFactory.get(this);
     private IntPredicate bookmarked = line -> false;
     private HighlightingStrategy highlighting = new PlainTextHighlighting();
@@ -71,7 +81,11 @@ public class EditorWidget extends CodeArea implements TextBuffer {
                 InputMap.consume(keyPressed(DELETE), e -> deleteForward()),
                 InputMap.consume(keyPressed(DELETE, SHORTCUT_DOWN), e -> deleteForward()),
                 InputMap.consume(keyPressed(Z, SHORTCUT_DOWN), e -> history.undo()),
-                InputMap.consume(keyPressed(Y, SHORTCUT_DOWN), e -> history.redo())));
+                InputMap.consume(keyPressed(Y, SHORTCUT_DOWN), e -> history.redo()),
+                InputMap.consume(keyPressed(SPACE, SHORTCUT_DOWN), e -> showHints()),
+                InputMap.consumeWhen(keyPressed(UP), hints::isShowing, e -> hints.moveSelection(-1)),
+                InputMap.consumeWhen(keyPressed(DOWN), hints::isShowing, e -> hints.moveSelection(1)),
+                InputMap.consumeWhen(keyPressed(ESCAPE), hints::isShowing, e -> hints.hide())));
 
         // Підсвічування у фоновому потоці, коли користувач зробив паузу
         multiPlainChanges()
@@ -91,6 +105,11 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     public void refreshGutter() {
         setParagraphGraphicFactory(null);
         setParagraphGraphicFactory(this::createGutter);
+    }
+
+    public void setAutocomplete(AutocompleteProvider provider, Supplier<String> languageSupplier) {
+        autocomplete = provider;
+        language = languageSupplier;
     }
 
     public void setSnippetExpander(SnippetExpander expander) {
@@ -175,6 +194,18 @@ public class EditorWidget extends CodeArea implements TextBuffer {
         if (getLength() > 0) {
             setStyleSpans(0, highlighting.highlight(getText()));
         }
+    }
+
+    private void showHints() {
+        String text = getText();
+        String prefix = AutocompleteProvider.wordBefore(text, getCaretPosition());
+        List<String> items = autocomplete.suggest(prefix, text, language.get());
+        var caret = getCaretBounds();
+        if (items.isEmpty() || caret.isEmpty()) {
+            hints.hide();
+            return;
+        }
+        hints.show(this, caret.get().getMinX(), caret.get().getMaxY(), items);
     }
 
     private void onTab() {

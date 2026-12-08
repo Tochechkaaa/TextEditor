@@ -36,7 +36,10 @@ import ua.kpi.editor.client.document.Document;
 import ua.kpi.editor.client.document.DocumentEvent;
 import ua.kpi.editor.client.document.EditorEventBus;
 import ua.kpi.editor.client.document.PageLayout;
+import ua.kpi.editor.client.editing.AutocompleteProvider;
 import ua.kpi.editor.client.editing.CommandHistory;
+import ua.kpi.editor.client.editing.DocumentWordsSource;
+import ua.kpi.editor.client.editing.KeywordSource;
 import ua.kpi.editor.client.editing.SnippetExpander;
 import ua.kpi.editor.client.fileio.DocumentReader;
 import ua.kpi.editor.client.fileio.DocumentWriter;
@@ -88,6 +91,8 @@ public class MainWindow {
         });
         events.subscribe(this::onDocumentEvent);
         editor.setSnippetExpander(snippetExpander);
+        editor.setAutocomplete(new AutocompleteProvider(List.of(new KeywordSource(), new DocumentWordsSource())),
+                document::getLanguage);
         reloadSnippets();
         editor.setBookmarkChecker(document.getBookmarks()::contains);
 

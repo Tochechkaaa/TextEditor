@@ -1,0 +1,46 @@
+package ua.kpi.editor.client.ui;
+
+import java.util.List;
+import javafx.scene.Node;
+import javafx.scene.control.ListView;
+import javafx.stage.Popup;
+
+public class AutocompletePopup {
+    private final Popup popup = new Popup();
+    private final ListView<String> list = new ListView<>();
+
+    public AutocompletePopup() {
+        list.setPrefSize(260, 180);
+        list.setFocusTraversable(false);
+        list.getStyleClass().add("autocomplete");
+        popup.getContent().add(list);
+        popup.setAutoHide(true);
+    }
+
+    public void show(Node owner, double screenX, double screenY, List<String> items) {
+        list.getItems().setAll(items);
+        list.getSelectionModel().selectFirst();
+        list.scrollTo(0);
+        if (!popup.isShowing()) {
+            popup.show(owner, screenX, screenY);
+        }
+    }
+
+    public void hide() {
+        popup.hide();
+    }
+
+    public boolean isShowing() {
+        return popup.isShowing();
+    }
+
+    public void moveSelection(int delta) {
+        int size = list.getItems().size();
+        if (size == 0) {
+            return;
+        }
+        int index = Math.floorMod(list.getSelectionModel().getSelectedIndex() + delta, size);
+        list.getSelectionModel().select(index);
+        list.scrollTo(index);
+    }
+}
