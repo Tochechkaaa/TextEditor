@@ -47,6 +47,7 @@ import ua.kpi.editor.client.fileio.TextEncoding;
 import ua.kpi.editor.client.fileio.TextFile;
 import ua.kpi.editor.client.highlighting.HighlightingStrategies;
 import ua.kpi.editor.client.remote.LocalCache;
+import ua.kpi.editor.client.remote.MacroService;
 import ua.kpi.editor.client.remote.ServiceClient;
 import ua.kpi.editor.client.remote.Snippet;
 import ua.kpi.editor.client.remote.SnippetService;
@@ -61,9 +62,11 @@ public class MainWindow {
     private final Label encodingLabel = new Label();
     private final FileChooser fileChooser = new FileChooser();
     private final Label serviceLabel = new Label();
-    private final SnippetService snippetService = new SnippetService(new ServiceClient(), new LocalCache());
+    private final ServiceClient serviceClient = new ServiceClient();
+    private final SnippetService snippetService = new SnippetService(serviceClient, new LocalCache());
     private final SnippetExpander snippetExpander = new SnippetExpander();
     private List<Snippet> snippets = List.of();
+    private final Label macroLabel = new Label();
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -72,9 +75,9 @@ public class MainWindow {
     public void show() {
         MenuBar menuBar = new MenuBar(
                 createFileMenu(), createEditMenu(), createNavigateMenu(),
-                new Menu("Макроси"), createSnippetsMenu());
+                createMacroMenu(), createSnippetsMenu());
 
-        HBox statusBar = new HBox(caretLabel, encodingLabel, serviceLabel);
+        HBox statusBar = new HBox(caretLabel, encodingLabel, serviceLabel, macroLabel);
         statusBar.getStyleClass().add("status-bar");
 
         BorderPane root = new BorderPane();
@@ -222,6 +225,11 @@ public class MainWindow {
 
         return new Menu("Перехід", null, goToLine, goToPage, new SeparatorMenuItem(),
                 toggleBookmark, nextBookmark, previousBookmark);
+    }
+
+    private Menu createMacroMenu() {
+        MacroService macros = new MacroService(serviceClient, new LocalCache());
+        return new MacroMenu(stage, editor, history, macros, macroLabel).create();
     }
 
     private Menu createSnippetsMenu() {
