@@ -23,6 +23,11 @@ class StringTextBuffer implements TextBuffer {
     }
 
     @Override
+    public int textLength() {
+        return text.length();
+    }
+
+    @Override
     public String toString() {
         return text.toString();
     }

@@ -160,6 +160,11 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     }
 
     @Override
+    public int textLength() {
+        return getLength();
+    }
+
+    @Override
     public void delete(int start, int end) {
         deleteText(start, end);
         moveTo(start);

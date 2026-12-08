@@ -8,4 +8,6 @@ public interface TextBuffer {
     void delete(int start, int end);
 
     String getText(int start, int end);
+
+    int textLength();
 }
