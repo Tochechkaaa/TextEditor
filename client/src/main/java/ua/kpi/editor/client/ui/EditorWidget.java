@@ -55,6 +55,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     private final AutocompletePopup hints = new AutocompletePopup();
     private AutocompleteProvider autocomplete = new AutocompleteProvider(List.of());
     private Supplier<String> language = () -> "text";
+    private int tabSize = 4;
     private final IntFunction<Node> lineNumbers = LineNumberFactory.get(this);
     private IntPredicate bookmarked = line -> false;
     private HighlightingStrategy highlighting = new PlainTextHighlighting();
@@ -111,6 +112,10 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     public void refreshGutter() {
         setParagraphGraphicFactory(null);
         setParagraphGraphicFactory(this::createGutter);
+    }
+
+    public void setTabSize(int spaces) {
+        tabSize = spaces;
     }
 
     public void setAutocomplete(AutocompleteProvider provider, Supplier<String> languageSupplier) {
@@ -244,7 +249,7 @@ public class EditorWidget extends CodeArea implements TextBuffer {
                 return;
             }
         }
-        typeText("    ");
+        typeText(" ".repeat(tabSize));
     }
 
     private Result onKeyTyped(KeyEvent event) {

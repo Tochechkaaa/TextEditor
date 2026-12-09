@@ -1,0 +1,46 @@
+/* Темна тема: перевизначає кольори світлої */
+.root {
+    -accent: #4c8dff;
+    -accent-soft: #2c3a52;
+    -panel: #23262b;
+    -border: #363a40;
+    -text: #d7dae0;
+    -muted: #8b929b;
+}
+
+.menu-bar,
+.editor {
+    -fx-background-color: #1d1f23;
+}
+
+.editor .text {
+    -fx-fill: #d7dae0;
+}
+
+.editor .paragraph-box:has-caret {
+    -fx-background-color: #262a31;
+}
+
+.editor .selection {
+    -fx-fill: #2f4a77;
+}
+
+.editor .keyword {
+    -fx-fill: #cc7832;
+}
+
+.editor .string {
+    -fx-fill: #6aab73;
+}
+
+.editor .number {
+    -fx-fill: #6897bb;
+}
+
+.editor .annotation {
+    -fx-fill: #bbb529;
+}
+
+.editor .comment {
+    -fx-fill: #7a7e85;
+}

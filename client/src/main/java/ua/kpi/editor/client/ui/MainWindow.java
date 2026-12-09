@@ -46,9 +46,12 @@ import ua.kpi.editor.client.fileio.DocumentWriter;
 import ua.kpi.editor.client.fileio.TextEncoding;
 import ua.kpi.editor.client.fileio.TextFile;
 import ua.kpi.editor.client.highlighting.HighlightingStrategies;
+import ua.kpi.editor.client.remote.EditorSettings;
 import ua.kpi.editor.client.remote.LocalCache;
 import ua.kpi.editor.client.remote.MacroService;
 import ua.kpi.editor.client.remote.ServiceClient;
+import ua.kpi.editor.client.remote.ServiceException;
+import ua.kpi.editor.client.remote.SettingsService;
 import ua.kpi.editor.client.remote.Snippet;
 import ua.kpi.editor.client.remote.SnippetService;
 
@@ -67,9 +70,8 @@ public class MainWindow {
     private final SnippetExpander snippetExpander = new SnippetExpander();
     private List<Snippet> snippets = List.of();
     private final Label macroLabel = new Label();
-    {
-        macroLabel.getStyleClass().add("macro-indicator");
-    }
+    private final SettingsService settingsService = new SettingsService(serviceClient, new LocalCache());
+    private EditorSettings settings = EditorSettings.DEFAULT;
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -82,6 +84,7 @@ public class MainWindow {
 
         HBox statusBar = new HBox(caretLabel, encodingLabel, serviceLabel, macroLabel);
         statusBar.getStyleClass().add("status-bar");
+        macroLabel.getStyleClass().add("macro-indicator");
 
         BorderPane root = new BorderPane();
         root.setTop(new VBox(menuBar, createToolBar()));
@@ -100,6 +103,8 @@ public class MainWindow {
         editor.setAutocomplete(new AutocompleteProvider(List.of(new KeywordSource(), new DocumentWordsSource())),
                 document::getLanguage);
         reloadSnippets();
+        CompletableFuture.supplyAsync(settingsService::load)
+                .thenAccept(loaded -> Platform.runLater(() -> applySettings(loaded)));
         editor.setBookmarkChecker(document.getBookmarks()::contains);
 
         fileChooser.getExtensionFilters().addAll(
@@ -166,6 +171,10 @@ public class MainWindow {
         saveAs.setAccelerator(KeyCombination.keyCombination("Shortcut+Shift+S"));
         saveAs.setOnAction(e -> saveDocumentAs());
 
+        MenuItem preferences = new MenuItem("Налаштування…");
+        preferences.setAccelerator(KeyCombination.keyCombination("Shortcut+Comma"));
+        preferences.setOnAction(e -> editSettings());
+
         MenuItem exit = new MenuItem("Вихід");
         exit.setOnAction(e -> {
             if (confirmDiscard()) {
@@ -173,7 +182,8 @@ public class MainWindow {
             }
         });
 
-        return new Menu("Файл", null, newFile, open, save, saveAs, new SeparatorMenuItem(), exit);
+        return new Menu("Файл", null, newFile, open, save, saveAs, new SeparatorMenuItem(),
+                preferences, new SeparatorMenuItem(), exit);
     }
 
     private Menu createEditMenu() {
@@ -228,6 +238,30 @@ public class MainWindow {
 
         return new Menu("Перехід", null, goToLine, goToPage, new SeparatorMenuItem(),
                 toggleBookmark, nextBookmark, previousBookmark);
+    }
+
+    private void editSettings() {
+        new SettingsDialog(stage, settings).showAndWait().ifPresent(changed -> {
+            applySettings(changed);
+            try {
+                settingsService.save(changed);
+            } catch (ServiceException e) {
+                serviceLabel.setText("Сервіс: офлайн (налаштування збережено локально)");
+            }
+        });
+    }
+
+    private void applySettings(EditorSettings newSettings) {
+        settings = newSettings;
+        editor.setStyle("-fx-font-family: \"%s\"; -fx-font-size: %dpx;"
+                .formatted(newSettings.fontFamily(), newSettings.fontSize()));
+        editor.setTabSize(newSettings.tabSize());
+        String dark = MainWindow.class.getResource("dark.css").toExternalForm();
+        var sheets = stage.getScene().getStylesheets();
+        sheets.remove(dark);
+        if (newSettings.isDark()) {
+            sheets.add(dark);
+        }
     }
 
     private Menu createMacroMenu() {
