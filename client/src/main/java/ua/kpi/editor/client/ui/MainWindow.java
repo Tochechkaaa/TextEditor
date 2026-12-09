@@ -67,6 +67,9 @@ public class MainWindow {
     private final SnippetExpander snippetExpander = new SnippetExpander();
     private List<Snippet> snippets = List.of();
     private final Label macroLabel = new Label();
+    {
+        macroLabel.getStyleClass().add("macro-indicator");
+    }
 
     public MainWindow(Stage stage) {
         this.stage = stage;

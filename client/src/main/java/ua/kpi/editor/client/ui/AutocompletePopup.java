@@ -15,6 +15,7 @@ public class AutocompletePopup {
         list.setPrefSize(260, 180);
         list.setFocusTraversable(false);
         list.getStyleClass().add("autocomplete");
+        list.getStylesheets().add(AutocompletePopup.class.getResource("editor.css").toExternalForm());
         popup.getContent().add(list);
         popup.setAutoHide(true);
     }

@@ -1,21 +1,90 @@
+/* Світла тема (за замовчуванням) */
+.root {
+    -accent: #2f6fde;
+    -accent-soft: #e3ecfc;
+    -panel: #f6f7f9;
+    -border: #d9dde3;
+    -text: #24292f;
+    -muted: #6e7781;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
+    -fx-font-size: 13px;
+}
+
+/* Меню і тулбар */
+.menu-bar {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-padding: 2 4 2 4;
+}
+
+.menu-bar .menu .label {
+    -fx-text-fill: -text;
+}
+
+.menu-bar .menu:hover,
+.menu-bar .menu:showing {
+    -fx-background-color: -accent-soft;
+    -fx-background-radius: 4;
+}
+
+.tool-bar {
+    -fx-background-color: -panel;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-padding: 4 8 4 8;
+    -fx-spacing: 4;
+}
+
+.tool-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 5;
+    -fx-padding: 4 10 4 10;
+    -fx-text-fill: -text;
+}
+
+.tool-button:hover {
+    -fx-background-color: -accent-soft;
+}
+
+.tool-button:pressed {
+    -fx-background-color: derive(-accent-soft, -8%);
+}
+
+/* Область редагування */
 .editor {
-    -fx-font-family: "Consolas", "DejaVu Sans Mono", monospace;
+    -fx-font-family: "Consolas", "JetBrains Mono", "DejaVu Sans Mono", monospace;
     -fx-font-size: 14px;
     -fx-background-color: white;
 }
 
+.editor .caret {
+    -fx-stroke: -accent;
+}
+
+.editor .selection {
+    -fx-fill: #cfe0fc;
+}
+
+.editor .paragraph-box:has-caret {
+    -fx-background-color: #f5f8ff;
+}
+
+.editor .gutter {
+    -fx-background-color: -panel;
+    -fx-padding: 0 0 0 6;
+    -fx-border-color: transparent -border transparent transparent;
+}
+
 .editor .lineno {
-    -fx-background-color: #f2f2f2;
-    -fx-text-fill: #888888;
+    -fx-background-color: transparent;
+    -fx-text-fill: #a0a7b0;
+    -fx-padding: 0 8 0 4;
 }
 
-.status-bar {
-    -fx-padding: 3 8 3 8;
-    -fx-spacing: 16;
-    -fx-background-color: #f2f2f2;
-    -fx-border-color: #d0d0d0 transparent transparent transparent;
+.editor .bookmark-marker {
+    -fx-fill: -accent;
 }
 
+/* Підсвічування синтаксису */
 .editor .keyword {
     -fx-fill: #0033b3;
     -fx-font-weight: bold;
@@ -38,33 +107,41 @@
     -fx-fill: #9e880d;
 }
 
-.editor .gutter {
-    -fx-background-color: #f2f2f2;
-    -fx-padding: 0 0 0 4;
+/* Рядок стану */
+.status-bar {
+    -fx-padding: 4 10 4 10;
+    -fx-spacing: 18;
+    -fx-background-color: -panel;
+    -fx-border-color: -border transparent transparent transparent;
 }
 
-.editor .bookmark-marker {
-    -fx-fill: #3d7be0;
+.status-bar .label {
+    -fx-text-fill: -muted;
+    -fx-font-size: 12px;
 }
 
-.tool-bar {
-    -fx-background-color: #fafafa;
-    -fx-border-color: transparent transparent #d0d0d0 transparent;
-    -fx-padding: 4 6 4 6;
-    -fx-spacing: 4;
+.status-bar .macro-indicator {
+    -fx-text-fill: #cf222e;
 }
 
-.tool-button {
-    -fx-background-color: transparent;
+/* Попап підказок */
+.autocomplete {
+    -accent: #2f6fde;
+    -accent-soft: #e3ecfc;
+    -border: #d9dde3;
+    -fx-background-color: white;
+    -fx-border-color: -border;
+    -fx-border-radius: 4;
     -fx-background-radius: 4;
-    -fx-padding: 3 10 3 10;
-    -fx-text-fill: #333333;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 10, 0, 0, 3);
+    -fx-font-family: "Consolas", monospace;
 }
 
-.tool-button:hover {
-    -fx-background-color: #e6eefb;
+.autocomplete .list-cell:filled:selected {
+    -fx-background-color: -accent;
+    -fx-text-fill: white;
 }
 
-.tool-button:pressed {
-    -fx-background-color: #cfdcf5;
+.autocomplete .list-cell:filled:hover {
+    -fx-background-color: -accent-soft;
 }
