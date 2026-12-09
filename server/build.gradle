@@ -11,3 +11,31 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
+
+// Сервіс як exe з вбудованою Java: build/jpackage/TextEditorServer/TextEditorServer.exe
+tasks.register('jpackage', Exec) {
+    group = 'distribution'
+    dependsOn 'bootJar'
+    def outputDir = layout.buildDirectory.dir('jpackage').get().asFile
+    def inputDir = layout.buildDirectory.dir('jpackage-input').get().asFile
+    def bootJarFile = tasks.named('bootJar').get().archiveFile.get().asFile
+    doFirst {
+        delete outputDir, inputDir
+        copy {
+            from bootJarFile
+            into inputDir
+        }
+    }
+    commandLine "${System.getProperty('java.home')}/bin/jpackage",
+            '--type', 'app-image',
+            '--name', 'TextEditorServer',
+            '--app-version', version,
+            '--vendor', 'KPI IA-43',
+            '--input', inputDir,
+            '--main-jar', bootJarFile.name,
+            '--main-class', 'org.springframework.boot.loader.launch.JarLauncher',
+            '--java-options', '-Dspring.datasource.url=jdbc:sqlite:$APPDIR/../editor.db',
+            '--java-options', '--enable-native-access=ALL-UNNAMED',
+            '--win-console',
+            '--dest', outputDir
+}

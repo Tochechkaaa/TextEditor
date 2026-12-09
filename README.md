@@ -54,12 +54,16 @@ text-editor
 .\gradlew.bat :client:run
 ```
 
-Готовий застосунок з вбудованою Java:
+Готовий застосунок і сервіс з вбудованою Java (Gradle і JDK для запуску не потрібні):
 
 ```powershell
-.\gradlew.bat :client:jpackage
+.\gradlew.bat :client:jpackage :server:jpackage
+.\server\build\jpackage\TextEditorServer\TextEditorServer.exe
 .\client\build\jpackage\TextEditor\TextEditor.exe
 ```
+
+Сервіс слухає порт 8000, база `editor.db` створюється поруч із `TextEditorServer.exe`.
+Щоб зупинити сервіс, закрийте його консольне вікно.
 
 Тести і перевірка стилю коду:
 
