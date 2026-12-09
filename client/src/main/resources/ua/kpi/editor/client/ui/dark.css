@@ -44,3 +44,7 @@
 .editor .comment {
     -fx-fill: #7a7e85;
 }
+
+.tool-bar .separator .line {
+    -fx-border-color: -border;
+}

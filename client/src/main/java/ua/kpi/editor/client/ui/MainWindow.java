@@ -28,6 +28,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.fxmisc.flowless.VirtualizedScrollPane;
@@ -56,11 +57,17 @@ import ua.kpi.editor.client.remote.Snippet;
 import ua.kpi.editor.client.remote.SnippetService;
 
 public class MainWindow {
+    private static final String UNDO_ICON = "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 "
+            + "5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z";
+    private static final String REDO_ICON = "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c"
+            + "1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z";
     private final Stage stage;
     private final EditorEventBus events = new EditorEventBus();
     private final Document document = new Document(events);
     private final CommandHistory history = new CommandHistory();
     private final EditorWidget editor = new EditorWidget(history);
+    private final Button undoButton = iconButton("Скасувати", UNDO_ICON, "Скасувати (Ctrl+Z)", history::undo);
+    private final Button redoButton = iconButton("Повторити", REDO_ICON, "Повторити (Ctrl+Y)", history::redo);
     private final Label caretLabel = new Label("Рядок 1, стовпець 1    Сторінка 1 з 1");
     private final Label encodingLabel = new Label();
     private final FileChooser fileChooser = new FileChooser();
@@ -124,6 +131,8 @@ public class MainWindow {
 
         updateTitle();
         updateEncodingLabel();
+        editor.textProperty().addListener((obs, old, text) -> Platform.runLater(this::updateUndoButtons));
+        updateUndoButtons();
         stage.setScene(scene);
         stage.show();
     }
@@ -134,12 +143,27 @@ public class MainWindow {
                 toolButton("Відкрити", "Відкрити файл (Ctrl+O)", this::openDocument),
                 toolButton("Зберегти", "Зберегти (Ctrl+S)", this::saveDocument),
                 new Separator(),
-                toolButton("↶", "Скасувати (Ctrl+Z)", history::undo),
-                toolButton("↷", "Повторити (Ctrl+Y)", history::redo),
+                undoButton,
+                redoButton,
                 new Separator(),
                 toolButton("Вирізати", "Вирізати (Ctrl+X)", editor::cut),
                 toolButton("Копіювати", "Копіювати (Ctrl+C)", editor::copy),
                 toolButton("Вставити", "Вставити (Ctrl+V)", editor::paste));
+    }
+
+    private Button iconButton(String text, String svg, String hint, Runnable action) {
+        SVGPath icon = new SVGPath();
+        icon.setContent(svg);
+        icon.getStyleClass().add("tool-icon");
+        Button button = toolButton(text, hint, action);
+        button.setGraphic(icon);
+        return button;
+    }
+
+    // Кнопки активні лише коли є що скасувати чи повторити
+    private void updateUndoButtons() {
+        undoButton.setDisable(!history.canUndo());
+        redoButton.setDisable(!history.canRedo());
     }
 
     private Button toolButton(String text, String hint, Runnable action) {

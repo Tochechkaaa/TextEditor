@@ -145,3 +145,14 @@
 .autocomplete .list-cell:filled:hover {
     -fx-background-color: -accent-soft;
 }
+
+/* Іконки на кнопках тулбара */
+.tool-button .tool-icon {
+    -fx-fill: -accent;
+    -fx-scale-x: 0.75;
+    -fx-scale-y: 0.75;
+}
+
+.tool-button:disabled {
+    -fx-opacity: 0.4;
+}
