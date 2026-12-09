@@ -56,6 +56,16 @@ class DocumentReadWriteTest {
     }
 
     @Test
+    void mixedLineEndingsAreNormalized() throws IOException {
+        Path file = dir.resolve("mixed.txt");
+        Files.writeString(file, "a\r\nb\nc\rd\r\ne\r\n");
+
+        TextFile loaded = new DocumentReader().handle(file);
+        assertEquals("a\nb\nc\nd\ne\n", loaded.text());
+        assertEquals("\r\n", loaded.lineSeparator());
+    }
+
+    @Test
     void missingFileGivesReadableError() {
         assertThrows(IOException.class, () -> new DocumentReader().handle(dir.resolve("absent.txt")));
     }
