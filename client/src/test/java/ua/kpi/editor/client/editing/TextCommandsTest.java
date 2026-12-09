@@ -41,4 +41,18 @@ class TextCommandsTest {
         command.undo();
         assertEquals("int x = 1;", buffer.toString());
     }
+
+    @Test
+    void undoRestoresCaretPosition() {
+        StringTextBuffer buffer = new StringTextBuffer("abcdef");
+        buffer.placeCaret(2);
+        EditorCommand command = new DeleteTextCommand(buffer, 2, 4);
+
+        command.execute();
+        buffer.placeCaret(0);
+        command.undo();
+
+        assertEquals("abcdef", buffer.toString());
+        assertEquals(2, buffer.caret());
+    }
 }

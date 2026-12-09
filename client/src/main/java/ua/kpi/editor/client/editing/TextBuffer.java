@@ -10,4 +10,8 @@ public interface TextBuffer {
     String getText(int start, int end);
 
     int textLength();
+
+    int caret();
+
+    void placeCaret(int position);
 }

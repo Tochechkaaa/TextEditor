@@ -2,6 +2,7 @@ package ua.kpi.editor.client.editing;
 
 class StringTextBuffer implements TextBuffer {
     private final StringBuilder text;
+    private int caret;
 
     StringTextBuffer(String initial) {
         text = new StringBuilder(initial);
@@ -25,6 +26,16 @@ class StringTextBuffer implements TextBuffer {
     @Override
     public int textLength() {
         return text.length();
+    }
+
+    @Override
+    public int caret() {
+        return caret;
+    }
+
+    @Override
+    public void placeCaret(int position) {
+        caret = position;
     }
 
     @Override

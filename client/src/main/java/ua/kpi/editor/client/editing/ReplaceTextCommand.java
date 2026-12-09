@@ -9,6 +9,7 @@ public class ReplaceTextCommand implements EditorCommand {
     private final int end;
     private final String text;
     private String removed;
+    private int caretBefore;
 
     public ReplaceTextCommand(TextBuffer buffer, int start, int end, String text) {
         this.buffer = buffer;
@@ -19,6 +20,7 @@ public class ReplaceTextCommand implements EditorCommand {
 
     @Override
     public void execute() {
+        caretBefore = buffer.caret();
         removed = buffer.getText(start, end);
         buffer.delete(start, end);
         buffer.insert(start, text);
@@ -28,6 +30,7 @@ public class ReplaceTextCommand implements EditorCommand {
     public void undo() {
         buffer.delete(start, start + text.length());
         buffer.insert(start, removed);
+        buffer.placeCaret(caretBefore);
     }
 
     @Override

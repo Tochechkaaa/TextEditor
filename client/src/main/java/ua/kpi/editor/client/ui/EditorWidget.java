@@ -165,6 +165,17 @@ public class EditorWidget extends CodeArea implements TextBuffer {
     }
 
     @Override
+    public int caret() {
+        return getCaretPosition();
+    }
+
+    @Override
+    public void placeCaret(int position) {
+        moveTo(Math.min(position, getLength()));
+        requestFollowCaret();
+    }
+
+    @Override
     public int textLength() {
         return getLength();
     }
