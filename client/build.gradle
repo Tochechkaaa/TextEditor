@@ -20,3 +20,23 @@ dependencies {
 application {
     mainClass = 'ua.kpi.editor.client.Launcher'
 }
+
+// Готовий до запуску застосунок з вбудованою Java: build/jpackage/TextEditor/TextEditor.exe
+tasks.register('jpackage', Exec) {
+    group = 'distribution'
+    dependsOn 'installDist'
+    def outputDir = layout.buildDirectory.dir('jpackage').get().asFile
+    def libDir = layout.buildDirectory.dir('install/client/lib').get().asFile
+    doFirst {
+        delete outputDir
+    }
+    commandLine "${System.getProperty('java.home')}/bin/jpackage",
+            '--type', 'app-image',
+            '--name', 'TextEditor',
+            '--app-version', version,
+            '--vendor', 'KPI IA-43',
+            '--input', libDir,
+            '--main-jar', "client-${version}.jar",
+            '--main-class', 'ua.kpi.editor.client.Launcher',
+            '--dest', outputDir
+}
