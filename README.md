@@ -71,6 +71,10 @@ text-editor
 .\gradlew.bat check
 ```
 
+Звіт покриття JaCoCo (створюється після тестів): `client\build\reports\jacoco\test\html\index.html`
+і `server\build\reports\jacoco\test\html\index.html`. Вікна JavaFX (`client.ui`) і точки входу
+перевіряються вручну й у звіт не входять.
+
 ## REST API
 
 | Метод | Шлях | Опис |

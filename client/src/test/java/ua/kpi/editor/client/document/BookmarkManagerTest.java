@@ -57,4 +57,34 @@ class BookmarkManagerTest {
         assertEquals(2, PageLayout.pageOfLine(50));
         assertEquals(100, PageLayout.firstLineOfPage(3));
     }
+
+    @Test
+    void emptyManagerHasNoNeighboursAndIgnoresShifts() {
+        assertEquals(OptionalInt.empty(), bookmarks.next(0));
+        assertEquals(OptionalInt.empty(), bookmarks.previous(0));
+        bookmarks.shiftLines(0, 3);
+        bookmarks.clear();
+        assertEquals(0, changes.get());
+    }
+
+    @Test
+    void shiftsThatChangeNothingAreSkipped() {
+        bookmarks.toggle(2);
+        bookmarks.shiftLines(1, 0);
+        bookmarks.shiftLines(5, 2);
+        assertEquals(List.of(2), List.copyOf(bookmarks.all()));
+        assertEquals(1, changes.get());
+        bookmarks.clear();
+        assertFalse(bookmarks.contains(2));
+        assertEquals(2, changes.get());
+    }
+
+    @Test
+    void previousGoesBackAndWraps() {
+        bookmarks.toggle(1);
+        bookmarks.toggle(8);
+        assertEquals(OptionalInt.of(1), bookmarks.previous(5));
+        assertEquals(OptionalInt.of(8), bookmarks.previous(1));
+        assertTrue(bookmarks.contains(8));
+    }
 }

@@ -32,3 +32,31 @@ subprojects {
         maxWarnings = 0
     }
 }
+
+// Покриття тестами: build/reports/jacoco/test/html/index.html у кожному модулі
+subprojects {
+    apply plugin: 'jacoco'
+
+    jacoco {
+        toolVersion = '0.8.14'
+    }
+
+    // Вікна JavaFX і точки входу перевіряються вручну, у звіт не входять
+    def notUnitTested = ['**/client/ui/**', '**/Launcher*', '**/EditorApplication*', '**/ServerApplication*']
+
+    jacocoTestReport {
+        dependsOn test
+        reports {
+            html.required = true
+            xml.required = false
+            csv.required = true
+        }
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: notUnitTested)
+        }))
+    }
+
+    test {
+        finalizedBy jacocoTestReport
+    }
+}

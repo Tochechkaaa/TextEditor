@@ -71,6 +71,15 @@ class SnippetControllerTest {
     }
 
     @Test
+    void missingSnippetGivesNotFound() throws Exception {
+        String body = "{\"trigger\": \"x\", \"body\": \"y\", \"language\": \"any\"}";
+        mvc.perform(put("/api/snippets/9999").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/snippets/9999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/snippets")).andExpect(status().isOk());
+    }
+
+    @Test
     void brokenJsonIsBadRequest() throws Exception {
         mvc.perform(post("/api/snippets").contentType(MediaType.APPLICATION_JSON).content("{oops"))
                 .andExpect(status().isBadRequest())

@@ -72,6 +72,9 @@ class HighlightingStrategyTest {
                 assertSame(first, span.getStyle());
             }
         }
+        int shared = StyleFlyweightFactory.size();
+        new JavaHighlighting().highlight("int d; int e;");
+        assertEquals(shared, StyleFlyweightFactory.size());
     }
 
     private static String styleAt(HighlightingStrategy strategy, String text, String token) {
