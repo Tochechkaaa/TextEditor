@@ -38,5 +38,7 @@ tasks.register('jpackage', Exec) {
             '--input', libDir,
             '--main-jar', "client-${version}.jar",
             '--main-class', 'ua.kpi.editor.client.Launcher',
+            '--add-modules', 'java.base,java.desktop,java.logging,java.net.http,java.sql,java.xml,jdk.unsupported',
+            '--jlink-options', '--strip-debug --no-man-pages --no-header-files --compress=zip-9',
             '--dest', outputDir
 }

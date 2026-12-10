@@ -19,6 +19,11 @@ tasks.register('jpackage', Exec) {
     def outputDir = layout.buildDirectory.dir('jpackage').get().asFile
     def inputDir = layout.buildDirectory.dir('jpackage-input').get().asFile
     def bootJarFile = tasks.named('bootJar').get().archiveFile.get().asFile
+    // Лише потрібні модулі Java, щоб зменшити розмір
+    def runtimeModules = ['java.base', 'java.desktop', 'java.instrument', 'java.logging', 'java.management',
+                          'java.naming', 'java.net.http', 'java.prefs', 'java.rmi', 'java.scripting',
+                          'java.security.jgss', 'java.sql', 'java.xml', 'jdk.crypto.ec', 'jdk.management',
+                          'jdk.unsupported', 'jdk.zipfs']
     doFirst {
         delete outputDir, inputDir
         copy {
@@ -37,5 +42,7 @@ tasks.register('jpackage', Exec) {
             '--java-options', '-Dspring.datasource.url=jdbc:sqlite:$APPDIR/../editor.db',
             '--java-options', '--enable-native-access=ALL-UNNAMED',
             '--win-console',
+            '--add-modules', runtimeModules.join(','),
+            '--jlink-options', '--strip-debug --no-man-pages --no-header-files --compress=zip-9',
             '--dest', outputDir
 }
